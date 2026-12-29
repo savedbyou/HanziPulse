@@ -1,0 +1,18 @@
+{
+  "name": "HanziPulse — HSK 3.0 Level 1",
+  "short_name": "HanziPulse",
+  "description": "Belajar 500 kata HSK 3.0 Level 1: Hanzi, Pinyin, Audio, Contoh Kalimat & Preview Widget Android.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#D9462F",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
