@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Minimal monochrome Panda silhouette for Android status bar / lockscreen notification -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7,6.5A2.5,2.5 0 1,0 7,11.5A2.5,2.5 0 1,0 7,6.5ZM17,6.5A2.5,2.5 0 1,0 17,11.5A2.5,2.5 0 1,0 17,6.5ZM12,7C7.6,7 4,10.1 4,14C4,17.9 7.6,20.5 12,20.5C16.4,20.5 20,17.9 20,14C20,10.1 16.4,7 12,7ZM9.2,14.5A1.5,1.5 0 1,1 9.2,11.5A1.5,1.5 0 1,1 9.2,14.5ZM14.8,14.5A1.5,1.5 0 1,1 14.8,11.5A1.5,1.5 0 1,1 14.8,14.5Z" />
+</vector>

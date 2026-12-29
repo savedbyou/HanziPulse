@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal Cute Giant Panda "Bian" App Icon -->
+    <path android:fillColor="#262223" android:pathData="M34,36 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path android:fillColor="#262223" android:pathData="M74,36 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path android:fillColor="#FFFDF9" android:strokeColor="#262223" android:strokeWidth="2.6" android:pathData="M54,32 C70,32 82,44 82,58 C82,72 70,82 54,82 C38,82 26,72 26,58 C26,44 38,32 54,32 Z" />
+    <path android:fillColor="#262223" android:pathData="M43,55 m-6.5,0 a6.5,5.5 0 1,0 13,0 a6.5,5.5 0 1,0 -13,0" />
+    <path android:fillColor="#262223" android:pathData="M65,55 m-6.5,0 a6.5,5.5 0 1,0 13,0 a6.5,5.5 0 1,0 -13,0" />
+    <path android:fillColor="#FFFDF9" android:pathData="M43.5,54 m-2.1,0 a2.1,2.1 0 1,0 4.2,0 a2.1,2.1 0 1,0 -4.2,0" />
+    <path android:fillColor="#FFFDF9" android:pathData="M65.5,54 m-2.1,0 a2.1,2.1 0 1,0 4.2,0 a2.1,2.1 0 1,0 -4.2,0" />
+    <path android:fillColor="#E95D6D" android:fillAlpha="0.45" android:pathData="M35,63 m-4,0 a4,2.3 0 1,0 8,0 a4,2.3 0 1,0 -8,0" />
+    <path android:fillColor="#E95D6D" android:fillAlpha="0.45" android:pathData="M73,63 m-4,0 a4,2.3 0 1,0 8,0 a4,2.3 0 1,0 -8,0" />
+    <path android:fillColor="#262223" android:pathData="M54,60 m-2.8,0 a2.8,1.9 0 1,0 5.6,0 a2.8,1.9 0 1,0 -5.6,0" />
+    <path android:strokeColor="#262223" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M50,65 Q54,69 58,65" />
+</vector>
