@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hanzipulse-v7';
+const CACHE_NAME = 'hanzipulse-v8';
 const ASSETS = [
   './',
   './index.html',
