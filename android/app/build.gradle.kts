@@ -8,7 +8,7 @@ android {
     compileSdk = 34
 
     val ciVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 2
-    val ciVersionName = System.getenv("ANDROID_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
+    val ciVersionName = System.getenv("ANDROID_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.1.0"
 
     defaultConfig {
         applicationId = "com.hanzipulse.app"

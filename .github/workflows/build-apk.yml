@@ -67,7 +67,7 @@ jobs:
             TAG="${GITHUB_REF#refs/tags/}"
             VN="${TAG#v}"
           else
-            VN="1.0.0-r${GITHUB_RUN_NUMBER}"
+            VN="0.1.0-r${GITHUB_RUN_NUMBER}"
           fi
           echo "code=$VC" >> "$GITHUB_OUTPUT"
           echo "name=$VN" >> "$GITHUB_OUTPUT"
@@ -106,8 +106,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
+          PRERELEASE_FLAG=""
+          TITLE="HanziPulse ${TAG}"
+          if [[ "$TAG" == v0.* || "$TAG" == *alpha* || "$TAG" == *beta* || "$TAG" == *rc* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+            TITLE="HanziPulse ${TAG} (Alpha)"
+          fi
           {
-            echo "## HanziPulse ${TAG} (HSK 3.0 Level 1)"
+            echo "## ${TITLE} — HSK 3.0 Level 1"
             echo ""
             echo "- **500 kata HSK 3.0 Level 1** lengkap dengan nada warna, Pinyin, contoh kalimat sehari-hari, audio Mandarin HD, dan kuis interaktif."
             echo "- **Maskot Bian** (大熊猫 ↔ 小熊猫, *biàn biàn biàn!*) dengan 5 tema & mode gelap."
@@ -117,10 +123,10 @@ jobs:
             echo ""
             echo "### Cara Install"
             echo "1. Download file **HanziPulse.apk** di bawah."
-            echo "2. *(Khusus transisi pertama dari APK test lama)*: uninstall versi test lama dulu sekali saja, lalu install APK release ini. Untuk semua update berikutnya cukup timpa langsung!"
+            echo "2. *(Khusus transisi pertama dari APK test lama sebelum release)*: uninstall versi test lama dulu sekali saja, lalu install APK ini. Untuk semua update berikutnya cukup timpa langsung!"
           } > release-notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" HanziPulse.apk --clobber
           else
-            gh release create "$TAG" HanziPulse.apk --title "HanziPulse ${TAG}" --notes-file release-notes.md
+            gh release create "$TAG" HanziPulse.apk --title "$TITLE" --notes-file release-notes.md $PRERELEASE_FLAG
           fi
