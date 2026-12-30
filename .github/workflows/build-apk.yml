@@ -3,7 +3,11 @@ name: Build HanziPulse Android APK
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -34,14 +38,60 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Prepare permanent release signing keystore
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KS_FILE="$GITHUB_WORKSPACE/android/release-keystore.p12"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS_FILE"
+            DETECTED_ALIAS=$(keytool -list -v -storetype PKCS12 -keystore "$KS_FILE" -storepass "$KEYSTORE_PASS" | awk -F': ' '/^Alias name:/{print $2; exit}')
+            FINAL_ALIAS="${DETECTED_ALIAS:-$KEY_ALIAS_SECRET}"
+            echo "keystore_path=$KS_FILE" >> "$GITHUB_OUTPUT"
+            echo "key_alias=$FINAL_ALIAS" >> "$GITHUB_OUTPUT"
+            echo "Release keystore ready (alias: $FINAL_ALIAS)"
+          else
+            echo "WARNING: ANDROID_KEYSTORE_BASE64 secret not set; falling back to ephemeral debug key"
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "key_alias=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compute monotonic versionCode & versionName
+        id: ver
+        run: |
+          VC=$((100 + GITHUB_RUN_NUMBER))
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            VN="${TAG#v}"
+          else
+            VN="1.0.0-r${GITHUB_RUN_NUMBER}"
+          fi
+          echo "code=$VC" >> "$GITHUB_OUTPUT"
+          echo "name=$VN" >> "$GITHUB_OUTPUT"
+          echo "Building versionName=$VN versionCode=$VC"
+
       - name: Build optimized Release APK (R8 shrunk)
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ steps.signing.outputs.key_alias }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ steps.ver.outputs.code }}
+          ANDROID_VERSION_NAME: ${{ steps.ver.outputs.name }}
         run: gradle assembleRelease --no-daemon
 
-      - name: Rename & report APK size
+      - name: Verify APK signature & report size
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk HanziPulse.apk
           ls -lh HanziPulse.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs HanziPulse.apk
+          fi
 
       - name: Upload HanziPulse.apk Artifact
         uses: actions/upload-artifact@v4
@@ -49,3 +99,26 @@ jobs:
           name: HanziPulse-Android-APK
           path: HanziPulse.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" HanziPulse.apk --clobber
+          else
+            gh release create "$TAG" HanziPulse.apk \
+              --title "HanziPulse $TAG" \
+              --notes "## HanziPulse $TAG (HSK 3.0 Level 1)
+
+- **500 kata HSK 3.0 Level 1** lengkap dengan nada warna, Pinyin, contoh kalimat sehari-hari, audio Mandarin HD, dan kuis interaktif.
+- **Maskot Bian** (大熊猫 ↔ 小熊猫, *biàn biàn biàn!*) dengan 5 tema & mode gelap.
+- **Home Screen Widget** (2×2 & 4×2) + **Lockscreen Audio Notification**.
+- **Permanent Release Signing + Auto-Backup Progress**: mulai versi ini, setiap update APK berikutnya bisa langsung install timpa tanpa uninstall dan seluruh progress hafalan & kalender otomatis tersimpan aman.
+
+### Cara Install
+1. Download file **HanziPulse.apk** di bawah.
+2. *(Khusus transisi pertama dari APK test lama)*: uninstall versi test lama dulu sekali saja, lalu install APK release ini. Untuk semua update berikutnya cukup timpa langsung!"
+          fi

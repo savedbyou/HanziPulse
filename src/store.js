@@ -62,25 +62,36 @@ export function formatDateKey(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+function mergeWithDefaults(parsed) {
+  if (!parsed || typeof parsed !== 'object') return structuredClone(DEFAULT_STATE);
+  return {
+    progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
+    prefs: { ...DEFAULT_STATE.prefs, ...(parsed.prefs || {}) },
+    profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+    widget: { ...DEFAULT_STATE.widget, ...(parsed.widget || {}) },
+    plan: {
+      ...DEFAULT_STATE.plan,
+      ...(parsed.plan || {}),
+      checkedByDate: (parsed.plan && parsed.plan.checkedByDate) || {},
+      dailyLogs: (parsed.plan && parsed.plan.dailyLogs) || {},
+      streakDays: (parsed.plan && parsed.plan.streakDays) || []
+    },
+    quiz: { ...DEFAULT_STATE.quiz, ...(parsed.quiz || {}) }
+  };
+}
+
 export function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw && typeof window !== 'undefined' && window.AndroidBridge?.loadAppState) {
+      const nativeRaw = window.AndroidBridge.loadAppState();
+      if (nativeRaw && nativeRaw.startsWith('{')) {
+        raw = nativeRaw;
+        try { localStorage.setItem(STORAGE_KEY, raw); } catch {}
+      }
+    }
     if (!raw) return structuredClone(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    return {
-      progress: parsed.progress || {},
-      prefs: { ...DEFAULT_STATE.prefs, ...(parsed.prefs || {}) },
-      profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
-      widget: { ...DEFAULT_STATE.widget, ...(parsed.widget || {}) },
-      plan: {
-        ...DEFAULT_STATE.plan,
-        ...(parsed.plan || {}),
-        checkedByDate: (parsed.plan && parsed.plan.checkedByDate) || {},
-        dailyLogs: (parsed.plan && parsed.plan.dailyLogs) || {},
-        streakDays: (parsed.plan && parsed.plan.streakDays) || []
-      },
-      quiz: { ...DEFAULT_STATE.quiz, ...(parsed.quiz || {}) }
-    };
+    return mergeWithDefaults(JSON.parse(raw));
   } catch {
     return structuredClone(DEFAULT_STATE);
   }
@@ -88,8 +99,34 @@ export function loadState() {
 
 export function saveState(state) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const serialized = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    if (typeof window !== 'undefined' && window.AndroidBridge?.saveAppState) {
+      window.AndroidBridge.saveAppState(serialized);
+    }
   } catch {}
+}
+
+export function exportStateBackup(state) {
+  return JSON.stringify(
+    {
+      app: 'HanziPulse',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      state
+    },
+    null,
+    2
+  );
+}
+
+export function parseStateBackup(rawText) {
+  const parsed = JSON.parse(String(rawText || '').trim());
+  const payload = parsed && parsed.app === 'HanziPulse' && parsed.state ? parsed.state : parsed;
+  if (!payload || typeof payload !== 'object' || (!payload.progress && !payload.profile && !payload.plan)) {
+    throw new Error('Format backup HanziPulse tidak valid.');
+  }
+  return mergeWithDefaults(payload);
 }
 
 // Push live widget state (review words + theme + settings) to native Android AppWidget & Lockscreen Notification

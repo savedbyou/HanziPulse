@@ -26,7 +26,9 @@ import {
   getSprintCalendarSummary,
   resetProgress,
   buildAndroidWidgetFeed,
-  syncAndroidWidgetBridge
+  syncAndroidWidgetBridge,
+  exportStateBackup,
+  parseStateBackup
 } from './store.js';
 
 const appEl = document.getElementById('app');
@@ -59,6 +61,7 @@ for (const w of ALL_WORDS) {
 }
 
 let state = loadState();
+saveState(state);
 setAudioMode(state.prefs.audioMode || 'hd');
 setSfxEnabled(state.prefs.sfxEnabled !== false);
 
@@ -102,6 +105,7 @@ let showFilterDrawer = false;
 let showThemeDrawer = false;
 let showCustomDatePicker = false;
 let inspectedWordId = null;
+let showBackupModal = false;
 let mascotMoodOverride = null;
 let mascotTimer = null;
 let toastTimer = null;
@@ -348,6 +352,7 @@ function openWordModal(wordId, autoSpeak = false) {
 
 function closeWordModal() {
   inspectedWordId = null;
+  showBackupModal = false;
   modalRoot.innerHTML = '';
 }
 
@@ -1704,7 +1709,10 @@ function renderPlanTab(stats) {
       </div>
 
       <div class="thumb-zone">
-        <button class="secondary-action-btn" id="resetProgressBtn">Reset Semua Progress Kartu</button>
+        <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:8px;">
+          <button class="primary-action-btn" id="openBackupModalBtn">${ICONS.download(14)}<span>Backup / Pulihkan</span></button>
+          <button class="secondary-action-btn" id="resetProgressBtn">Reset Kartu</button>
+        </div>
       </div>
     `;
   } else {
@@ -2353,6 +2361,13 @@ function bindEvents() {
     render();
   });
 
+  document.getElementById('openBackupModalBtn')?.addEventListener('click', () => {
+    SFX.pop();
+    inspectedWordId = null;
+    showBackupModal = true;
+    renderModalOnly();
+  });
+
   document.getElementById('resetProgressBtn')?.addEventListener('click', () => {
     if (confirm('Reset semua status hafalan 500 kata?')) {
       resetProgress(state);
@@ -2363,7 +2378,116 @@ function bindEvents() {
   });
 }
 
+function renderBackupModal() {
+  if (!showBackupModal) return '';
+  const backupJson = exportStateBackup(state);
+  return `
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="word-modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <div class="soft-title">Backup & Pulihkan</div>
+            <div class="soft-sub">Simpan atau pindahkan progress 500 kata & kalender.</div>
+          </div>
+          <button class="circle-btn" id="closeModalBtn" style="background:var(--card-tint);">${ICONS.x(15)}</button>
+        </div>
+
+        <div class="callout-soft">
+          Di Android, update APK resmi berikutnya otomatis menjaga semua progress kamu. Fitur ini ekstra aman kalau mau pindah HP atau simpan cadangan.
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="primary-action-btn" id="copyBackupBtn" style="height:40px;font-size:13px;">Salin Backup</button>
+          <button class="secondary-action-btn" id="downloadBackupBtn" style="height:40px;font-size:13px;">Unduh .json</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <span class="soft-label">Tempel teks backup untuk pulihkan</span>
+          <textarea id="backupJsonBox" class="note-input" rows="5" style="font-family:monospace;font-size:11px;resize:vertical;background:var(--card-tint);">${escapeHtml(backupJson)}</textarea>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;">
+          <button class="primary-action-btn" id="restoreBackupTextBtn" style="height:42px;font-size:13px;">Pulihkan dari Teks</button>
+          <label class="secondary-action-btn" style="height:42px;font-size:13px;cursor:pointer;">
+            Pilih .json
+            <input type="file" id="restoreBackupFileInput" accept=".json,application/json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function bindModalEvents() {
+  if (showBackupModal) {
+    document.getElementById('modalBackdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeWordModal();
+    });
+    document.getElementById('closeModalBtn')?.addEventListener('click', closeWordModal);
+    document.getElementById('copyBackupBtn')?.addEventListener('click', async () => {
+      const box = document.getElementById('backupJsonBox');
+      const txt = exportStateBackup(state);
+      if (box) {
+        box.value = txt;
+        box.select();
+      }
+      try {
+        await navigator.clipboard.writeText(txt);
+        SFX.correct();
+        showToast('Backup JSON tersalin ke clipboard!');
+      } catch {
+        try {
+          document.execCommand('copy');
+          SFX.correct();
+          showToast('Backup JSON tersalin!');
+        } catch {
+          showToast('Pilih teks di kotak lalu salin manual.');
+        }
+      }
+    });
+    document.getElementById('downloadBackupBtn')?.addEventListener('click', () => {
+      const txt = exportStateBackup(state);
+      const blob = new Blob([txt], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hanzipulse-backup-${formatDateKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      SFX.pop();
+      showToast('File backup diunduh.');
+    });
+    const applyImportedJson = (rawText) => {
+      try {
+        const nextState = parseStateBackup(rawText);
+        state = nextState;
+        saveState(state);
+        setAudioMode(state.prefs.audioMode || 'hd');
+        setSfxEnabled(state.prefs.sfxEnabled !== false);
+        applyThemeToDocument();
+        closeWordModal();
+        SFX.fanfare();
+        showToast('Progress berhasil dipulihkan!');
+        render();
+      } catch (err) {
+        SFX.wrong();
+        showToast(err?.message || 'Backup JSON tidak valid.');
+      }
+    };
+    document.getElementById('restoreBackupTextBtn')?.addEventListener('click', () => {
+      const raw = document.getElementById('backupJsonBox')?.value || '';
+      applyImportedJson(raw);
+    });
+    document.getElementById('restoreBackupFileInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => applyImportedJson(String(reader.result || ''));
+      reader.readAsText(file);
+    });
+    return;
+  }
+
   const modalWord = inspectedWordId ? WORD_BY_ID.get(inspectedWordId) : null;
   if (!modalWord) return;
   document.getElementById('modalBackdrop')?.addEventListener('click', (e) => {
@@ -2396,7 +2520,7 @@ function bindModalEvents() {
 }
 
 function renderModalOnly() {
-  modalRoot.innerHTML = renderWordModal();
+  modalRoot.innerHTML = showBackupModal ? renderBackupModal() : renderWordModal();
   bindModalEvents();
 }
 

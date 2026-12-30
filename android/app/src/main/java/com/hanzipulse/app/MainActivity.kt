@@ -110,6 +110,16 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun saveAppState(stateJson: String) {
+            WidgetDataStore.saveAppState(applicationContext, stateJson)
+        }
+
+        @JavascriptInterface
+        fun loadAppState(): String {
+            return WidgetDataStore.loadAppState(applicationContext) ?: ""
+        }
+
+        @JavascriptInterface
         fun isLockscreenEnabled(): Boolean {
             return WidgetDataStore.isLockscreenEnabled(applicationContext)
         }

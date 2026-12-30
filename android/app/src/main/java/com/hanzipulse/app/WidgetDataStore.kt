@@ -25,6 +25,7 @@ data class WidgetPrefs(
 object WidgetDataStore {
     private const val PREF_NAME = "hanzipulse_native_store"
     private const val KEY_FEED_JSON = "feed_json"
+    private const val KEY_APP_STATE_JSON = "app_state_json"
     private const val KEY_CURRENT_INDEX = "current_index"
     private const val KEY_LOCKSCREEN_ENABLED = "lockscreen_enabled"
 
@@ -45,6 +46,13 @@ object WidgetDataStore {
     fun saveFeedJson(context: Context, json: String) {
         prefs(context).edit().putString(KEY_FEED_JSON, json).apply()
     }
+
+    fun saveAppState(context: Context, json: String) {
+        prefs(context).edit().putString(KEY_APP_STATE_JSON, json).apply()
+    }
+
+    fun loadAppState(context: Context): String? =
+        prefs(context).getString(KEY_APP_STATE_JSON, null)
 
     fun isLockscreenEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_LOCKSCREEN_ENABLED, false)
