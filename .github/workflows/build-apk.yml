@@ -106,19 +106,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
+          {
+            echo "## HanziPulse ${TAG} (HSK 3.0 Level 1)"
+            echo ""
+            echo "- **500 kata HSK 3.0 Level 1** lengkap dengan nada warna, Pinyin, contoh kalimat sehari-hari, audio Mandarin HD, dan kuis interaktif."
+            echo "- **Maskot Bian** (大熊猫 ↔ 小熊猫, *biàn biàn biàn!*) dengan 5 tema & mode gelap."
+            echo "- **Home Screen Widget** (2x2 & 4x2) + **Lockscreen Audio Notification**."
+            echo "- **Permanent Release Signing + Auto-Backup Progress**: mulai versi ini, setiap update APK berikutnya bisa langsung install timpa tanpa uninstall dan seluruh progress hafalan & kalender otomatis tersimpan aman."
+            echo "- **Backup / Pulihkan manual**: tersedia di tab **Plan -> Progress**."
+            echo ""
+            echo "### Cara Install"
+            echo "1. Download file **HanziPulse.apk** di bawah."
+            echo "2. *(Khusus transisi pertama dari APK test lama)*: uninstall versi test lama dulu sekali saja, lalu install APK release ini. Untuk semua update berikutnya cukup timpa langsung!"
+          } > release-notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" HanziPulse.apk --clobber
           else
-            gh release create "$TAG" HanziPulse.apk \
-              --title "HanziPulse $TAG" \
-              --notes "## HanziPulse $TAG (HSK 3.0 Level 1)
-
-- **500 kata HSK 3.0 Level 1** lengkap dengan nada warna, Pinyin, contoh kalimat sehari-hari, audio Mandarin HD, dan kuis interaktif.
-- **Maskot Bian** (大熊猫 ↔ 小熊猫, *biàn biàn biàn!*) dengan 5 tema & mode gelap.
-- **Home Screen Widget** (2×2 & 4×2) + **Lockscreen Audio Notification**.
-- **Permanent Release Signing + Auto-Backup Progress**: mulai versi ini, setiap update APK berikutnya bisa langsung install timpa tanpa uninstall dan seluruh progress hafalan & kalender otomatis tersimpan aman.
-
-### Cara Install
-1. Download file **HanziPulse.apk** di bawah.
-2. *(Khusus transisi pertama dari APK test lama)*: uninstall versi test lama dulu sekali saja, lalu install APK release ini. Untuk semua update berikutnya cukup timpa langsung!"
+            gh release create "$TAG" HanziPulse.apk --title "HanziPulse ${TAG}" --notes-file release-notes.md
           fi
